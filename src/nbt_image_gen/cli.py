@@ -7,7 +7,7 @@ from pathlib import Path
 
 import typer
 
-from .loader import load_structure
+from .loader import SUPPORTED_EXTENSIONS, load_structure
 from .metadata import build_metadata
 from .renderer import render_isometric, render_side, render_top
 
@@ -16,7 +16,7 @@ app = typer.Typer(add_completion=False, help=__doc__)
 SIDE_DIRECTIONS = ("north", "south", "east", "west")
 
 
-def _process_one(path: Path, out_root: Path, scale: int, iso_scale: int) -> None:
+def _process_one(path: Path, out_root: Path, scale: int, iso_scale: int, prefix: str = "") -> None:
     structure = load_structure(path)
     target = out_root / path.stem
     target.mkdir(parents=True, exist_ok=True)
@@ -29,32 +29,37 @@ def _process_one(path: Path, out_root: Path, scale: int, iso_scale: int) -> None
     meta = build_metadata(structure, source_path=str(path))
     (target / "meta.json").write_text(json.dumps(meta, indent=2))
 
-    typer.echo(f"\u2713 {path.name} \u2192 {target}")
+    typer.echo(f"{prefix}\u2713 {path.name} \u2192 {target}")
 
 
 @app.command()
 def main(
-    input: Path = typer.Argument(..., exists=True, help="An .nbt file or a directory of .nbt files"),
+    input: Path = typer.Argument(..., exists=True, help="A structure file (.nbt/.schematic/.schem) or a directory"),
     out: Path = typer.Option(Path("nbt-out"), "--out", "-o", help="Output directory"),
     scale: int = typer.Option(8, "--scale", help="Pixels per block for orthographic views"),
     iso_scale: int = typer.Option(6, "--iso-scale", help="Pixels per projection unit for isometric view"),
 ) -> None:
-    """Render orthographic projections + metadata for Minecraft NBT structures."""
+    """Render orthographic projections + metadata for Minecraft structure files."""
     out.mkdir(parents=True, exist_ok=True)
 
     if input.is_file():
         files = [input]
     else:
-        files = sorted(input.glob("*.nbt"))
+        files = sorted(
+            f for f in input.iterdir()
+            if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS
+        )
         if not files:
-            typer.echo(f"No .nbt files found in {input}", err=True)
+            typer.echo(f"No supported structure files found in {input}", err=True)
             raise typer.Exit(code=1)
 
-    for f in files:
+    total = len(files)
+    for i, f in enumerate(files, 1):
+        prefix = f"[{i}/{total}] " if total > 1 else ""
         try:
-            _process_one(f, out, scale=scale, iso_scale=iso_scale)
+            _process_one(f, out, scale=scale, iso_scale=iso_scale, prefix=prefix)
         except Exception as e:
-            typer.echo(f"\u2717 {f.name}: {e}", err=True)
+            typer.echo(f"{prefix}\u2717 {f.name}: {e}", err=True)
 
 
 if __name__ == "__main__":
