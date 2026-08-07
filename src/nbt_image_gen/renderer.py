@@ -5,8 +5,11 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .loader import AIR, AIR_NAMES, Structure
+from .loader import AIR, AIR_NAMES, Structure, rotate_y
 from .palette import color_for
+
+# rot90 about Y moves the fixed SE camera around the structure in this order.
+ISO_CORNERS = ("se", "ne", "nw", "sw")
 
 
 def _build_palette_rgb(structure: Structure) -> np.ndarray:
@@ -76,6 +79,14 @@ def render_side(structure: Structure, direction: str, scale: int = 8) -> Image.I
         raise ValueError(f"unknown direction: {direction}")
 
     return _to_pil(_slice_to_rgba(img_slice, palette_rgb), scale)
+
+
+def render_isometric_views(structure: Structure, scale: int = 6) -> dict[str, Image.Image]:
+    """Isometric renders from all four compass corners, keyed by corner name."""
+    return {
+        corner: render_isometric(rotate_y(structure, k), scale=scale)
+        for k, corner in enumerate(ISO_CORNERS)
+    }
 
 
 def render_isometric(structure: Structure, scale: int = 6) -> Image.Image:

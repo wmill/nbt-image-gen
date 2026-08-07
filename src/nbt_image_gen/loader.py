@@ -23,6 +23,13 @@ class Structure:
     grid: np.ndarray
 
 
+def rotate_y(structure: Structure, k: int) -> Structure:
+    """Rotate the structure k*90° about the Y axis (in the x/z plane)."""
+    grid = np.rot90(structure.grid, k=k, axes=(0, 2)).copy()
+    w, h, d = grid.shape
+    return Structure(size=(w, h, d), palette=structure.palette, grid=grid)
+
+
 def load_structure(path: Path | str) -> Structure:
     path = Path(path)
     suffix = path.suffix.lower()
