@@ -117,9 +117,10 @@ def render_isometric(structure: Structure, scale: int = 6) -> Image.Image:
             return True
         return int(grid[nx, ny, nz]) == AIR
 
-    # Painter's order: y ascending. Within a y layer, 2:1 iso faces don't overlap.
+    # Paint back to front for the +X/+Y/+Z camera. Faces within a y layer
+    # can overlap too, so both horizontal axes must also increase.
     for y in range(H):
-        for z in reversed(range(D)):
+        for z in range(D):
             for x in range(W):
                 state = int(grid[x, y, z])
                 if state == AIR:
